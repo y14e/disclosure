@@ -218,13 +218,13 @@ export class Disclosure {
     }
   }
 
-  #toggle(details: HTMLDetailsElement, isOpen: boolean, isProgrammatic = false): void {
-    if (details.hasAttribute('data-disclosure-open') === isOpen) {
+  #toggle(details: HTMLDetailsElement, shouldOpen: boolean, isProgrammatic = false): void {
+    if (details.hasAttribute('data-disclosure-open') === shouldOpen) {
       return;
     }
 
     if (
-      !isOpen &&
+      !shouldOpen &&
       !isProgrammatic &&
       !this.#settings.collapsible &&
       this.#detailsElements.filter((d) => d.hasAttribute('data-disclosure-open')).length <= 1
@@ -234,7 +234,7 @@ export class Disclosure {
 
     const name = details.getAttribute('data-disclosure-name');
 
-    if (name && isOpen) {
+    if (name && shouldOpen) {
       details.removeAttribute('name');
       const opened = this.#detailsElements.find(
         (d) =>
@@ -253,13 +253,13 @@ export class Disclosure {
     const startSize = details.open ? content.offsetHeight : 0;
     binding.animation?.cancel();
 
-    if (isOpen) {
+    if (shouldOpen) {
       details.open = true;
     }
 
-    const endSize = isOpen ? content.scrollHeight : 0;
+    const endSize = shouldOpen ? content.scrollHeight : 0;
     binding.animation?.cancel();
-    details.toggleAttribute('data-disclosure-open', isOpen);
+    details.toggleAttribute('data-disclosure-open', shouldOpen);
     content.style.setProperty('overflow', 'clip');
     const { duration, easing } = this.#settings.animation;
     const animation = content.animate(
