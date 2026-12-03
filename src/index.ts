@@ -111,7 +111,7 @@ export class Disclosure {
     this.#observers.length = 0;
     this.#cleanupRovingTabIndex?.();
     this.#cleanupRovingTabIndex = null;
-    !force && (await this.#waitAnimationsFinish());
+    force || (await this.#waitAnimationsFinish());
 
     for (const content of this.#contentElements) {
       force && this.#bindings.get(content)?.animation?.finish();
