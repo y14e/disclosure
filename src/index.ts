@@ -103,12 +103,7 @@ export class Disclosure {
     this.#isDestroyed = true;
     this.#eventController?.abort();
     this.#eventController = null;
-
-    for (const observer of this.#observers) {
-      observer.disconnect();
-    }
-
-    this.#observers.length = 0;
+    this.#observers.map((o) => o.disconnect()).length = 0;
     this.#cleanupRovingTabIndex?.();
     this.#cleanupRovingTabIndex = null;
     force || (await this.#waitAnimationsFinish());
