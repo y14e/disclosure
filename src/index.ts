@@ -73,10 +73,7 @@ export class Disclosure {
       }
 
       const binding = this.#createBinding(details, summary, content);
-
-      for (const element of [details, summary, content]) {
-        this.#bindings.set(element, binding);
-      }
+      [details, summary, content].map((e) => this.#bindings.set(e, binding));
     });
 
     this.#initialize();
@@ -115,14 +112,9 @@ export class Disclosure {
 
     this.#animationController?.abort();
     this.#animationController = null;
-
-    for (const details of this.#detailsElements) {
-      for (const name of ['name', 'open'] as const) {
-        details.removeAttribute(`data-disclosure-${name}`);
-      }
-    }
-
-    this.#detailsElements.length = 0;
+    this.#detailsElements.map((d) =>
+      (['name', 'open'] as const).map((n) => d.removeAttribute(`data-disclosure-${n}`)),
+    ).length = 0;
     restoreAttributes(this.#summaryElements);
     this.#summaryElements.length = 0;
     this.#contentElements.length = 0;
@@ -208,9 +200,7 @@ export class Disclosure {
       details.open = false;
     }
 
-    for (const name of ['block-size', 'overflow']) {
-      content.style.removeProperty(name);
-    }
+    (['block-size', 'overflow'] as const).map((n) => content.style.removeProperty(n));
   }
 
   #toggle(details: HTMLDetailsElement, shouldOpen: boolean, isProgrammatic = false): void {
