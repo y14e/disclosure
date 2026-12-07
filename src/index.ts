@@ -73,7 +73,10 @@ export class Disclosure {
       }
 
       const binding = this.#createBinding(details, summary, content);
-      [details, summary, content].map((e) => this.#bindings.set(e, binding));
+
+      for (const element of [details, summary, content]) {
+        this.#bindings.set(element, binding);
+      }
     });
 
     this.#initialize();
@@ -100,7 +103,7 @@ export class Disclosure {
     this.#isDestroyed = true;
     this.#eventController?.abort();
     this.#eventController = null;
-    this.#observers.map((o) => o.disconnect()).length = 0;
+    this.#observers.map((v) => v.disconnect()).length = 0;
     this.#cleanupRovingTabIndex?.();
     this.#cleanupRovingTabIndex = null;
     force || (await this.#waitAnimationsFinish());
@@ -112,9 +115,14 @@ export class Disclosure {
 
     this.#animationController?.abort();
     this.#animationController = null;
-    this.#detailsElements.map((d) =>
-      (['name', 'open'] as const).map((n) => d.removeAttribute(`data-disclosure-${n}`)),
-    ).length = 0;
+
+    for (const details of this.#detailsElements) {
+      for (const name of ['name', 'open'] as const) {
+        details.removeAttribute(`data-disclosure-${name}`);
+      }
+    }
+
+    this.#detailsElements.length = 0;
     restoreAttributes(this.#summaryElements);
     this.#summaryElements.length = 0;
     this.#contentElements.length = 0;
@@ -200,7 +208,9 @@ export class Disclosure {
       details.open = false;
     }
 
-    (['block-size', 'overflow'] as const).map((n) => content.style.removeProperty(n));
+    for (const name of ['block-size', 'overflow'] as const) {
+      content.style.removeProperty(name);
+    }
   }
 
   #toggle(details: HTMLDetailsElement, shouldOpen: boolean, isProgrammatic = false): void {
@@ -212,7 +222,7 @@ export class Disclosure {
       !shouldOpen &&
       !isProgrammatic &&
       !this.#settings.collapsible &&
-      this.#detailsElements.filter((d) => d.hasAttribute('data-disclosure-open')).length <= 1
+      this.#detailsElements.filter((v) => v.hasAttribute('data-disclosure-open')).length <= 1
     ) {
       return;
     }
@@ -222,8 +232,8 @@ export class Disclosure {
     if (name && shouldOpen) {
       details.removeAttribute('name');
       const opened = this.#detailsElements.find(
-        (d) =>
-          d.hasAttribute('data-disclosure-open') && d.getAttribute('data-disclosure-name') === name,
+        (v) =>
+          v.hasAttribute('data-disclosure-open') && v.getAttribute('data-disclosure-name') === name,
       );
       opened && this.#toggle(opened, false, true);
     }
@@ -302,7 +312,7 @@ export class Disclosure {
 function waitAnimationFinish(animation: Animation): Promise<void> {
   return ['finished', 'idle'].includes(animation.playState)
     ? Promise.resolve()
-    : new Promise((r) => animation.addEventListener('finish', () => r(), { once: true }));
+    : new Promise((v) => animation.addEventListener('finish', () => v(), { once: true }));
 }
 
 export type { Options as DisclosureOptions };

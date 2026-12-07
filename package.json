@@ -1,6 +1,6 @@
 {
   "name": "@y14e/disclosure",
-  "version": "3.0.5",
+  "version": "3.0.6",
   "description": "WAI-ARIA compliant disclosure pattern implementation in TypeScript",
   "keywords": [
     "a11y",
@@ -44,7 +44,7 @@
   },
   "dependencies": {
     "@y14e/attribute-utils": "^2.0.21",
-    "@y14e/roving-tabindex": "^3.5.10"
+    "@y14e/roving-tabindex": "^3.5.11"
   },
   "devDependencies": {
     "bun-types": "latest",
