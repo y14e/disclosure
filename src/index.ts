@@ -13,8 +13,7 @@ export class Disclosure {
   #summaryElements!: HTMLElement[];
   #contentElements!: HTMLElement[];
   #bindings = new WeakMap<HTMLElement, Binding>();
-  #eventController: AbortController | null = null;
-  #animationController: AbortController | null = null;
+  #controller: AbortController | null = null;
   #observers: MutationObserver[] = [];
   #cleanupRovingTabIndex: (() => void) | null = null;
   #isDestroyed = false;
@@ -101,8 +100,8 @@ export class Disclosure {
     }
 
     this.#isDestroyed = true;
-    this.#eventController?.abort();
-    this.#eventController = null;
+    this.#controller?.abort();
+    this.#controller = null;
     this.#observers.map((v) => v.disconnect()).length = 0;
     this.#cleanupRovingTabIndex?.();
     this.#cleanupRovingTabIndex = null;
@@ -112,9 +111,6 @@ export class Disclosure {
       force && this.#bindings.get(content)?.animation?.finish();
       this.#onContentAnimationFinish(content);
     }
-
-    this.#animationController?.abort();
-    this.#animationController = null;
 
     for (const details of this.#detailsElements) {
       for (const name of ['name', 'open'] as const) {
@@ -144,8 +140,8 @@ export class Disclosure {
 
   #initialize(): void {
     saveAttributes(this.#summaryElements, ['aria-disabled', 'style', 'tabindex']);
-    this.#eventController = new AbortController();
-    const { signal } = this.#eventController;
+    this.#controller = new AbortController();
+    const { signal } = this.#controller;
 
     this.#detailsElements.forEach((details, i) => {
       details.name && details.setAttribute('data-disclosure-name', details.name);
@@ -261,15 +257,17 @@ export class Disclosure {
       { duration, easing },
     );
     binding.animation = animation;
+    const controller = new AbortController();
 
     function cleanup(): void {
+      controller.abort();
+
       if (binding?.animation === animation) {
         binding.animation = null;
       }
     }
 
-    this.#animationController = new AbortController();
-    const { signal } = this.#animationController;
+    const { signal } = controller;
     animation.addEventListener('cancel', cleanup, { once: true, signal });
 
     animation.addEventListener(
