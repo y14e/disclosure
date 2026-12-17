@@ -34,10 +34,6 @@ new Disclosure(element, options);
 
 ```ts
 interface DisclosureOptions {
-  animation: {
-    duration: number;   // ms (default: 300)
-    easing: string;     // <easing-function> (default: 'ease')
-  };
   collapsible: boolean; // default: true
 }
 ```
@@ -50,8 +46,8 @@ Override the global default settings applied to all disclosure instances.
 import { Disclosure } from '@y14e/disclosure';
 
 Disclosure.defaults = {
-  animation: {
-    duration: 1000,
+  collapsible: {
+    true
   },
 };
 
@@ -74,10 +70,8 @@ disclosure.close(details);
 Destroys the instance and cleans up all event listeners.
 
 ```ts
-disclosure.destroy(force);
-// => Promise<void>
-//
-// force (optional): If true, skips waiting for animations to finish.
+disclosure.destroy();
+// => void
 ```
 
 ### `open`

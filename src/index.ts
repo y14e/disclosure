@@ -1,5 +1,6 @@
 import { restoreAttributes, saveAttributes } from '@y14e/attribute-utils';
 import { createRovingTabIndex } from '@y14e/roving-tabindex';
+import { onAnimationsFinish } from './animation';
 import { defaults } from './defaults';
 import { resolveOptions } from './options';
 import type { Binding, DisclosureOptions as Options } from './types';
@@ -30,11 +31,6 @@ export class Disclosure {
 
     this.#element = element;
     this.#settings = resolveOptions(resolveOptions(defaults, Disclosure.defaults), options);
-
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      this.#settings.animation.duration = 0;
-    }
-
     const NOT_NESTED = ':not(:scope summary + * *)';
     this.#detailsElements = [
       ...this.#element.querySelectorAll<HTMLDetailsElement>(`details${NOT_NESTED}`),
@@ -94,7 +90,7 @@ export class Disclosure {
     this.#toggle(details, false);
   }
 
-  async destroy(force = false): Promise<void> {
+  destroy(): void {
     if (this.#isDestroyed) {
       return;
     }
@@ -105,11 +101,9 @@ export class Disclosure {
     this.#observers.map((v) => v.disconnect()).length = 0;
     this.#cleanupRovingTabIndex?.();
     this.#cleanupRovingTabIndex = null;
-    force || (await this.#waitAnimationsFinish());
 
     for (const content of this.#contentElements) {
-      force && this.#bindings.get(content)?.animation?.finish();
-      this.#onContentAnimationFinish(content);
+      this.#onContentAnimationsFinish(content);
     }
 
     for (const details of this.#detailsElements) {
@@ -189,7 +183,7 @@ export class Disclosure {
     details && this.#toggle(details, !details.hasAttribute('data-disclosure-open'));
   };
 
-  #onContentAnimationFinish(content: HTMLElement): void {
+  #onContentAnimationsFinish(content: HTMLElement): void {
     const details = this.#bindings.get(content)?.details;
 
     if (!details) {
@@ -203,9 +197,7 @@ export class Disclosure {
       details.open = false;
     }
 
-    for (const name of ['block-size', 'overflow'] as const) {
-      content.style.removeProperty(name);
-    }
+    content.style.setProperty('--disclosure-content-height', `${details.open ? 'auto' : '0px'}`);
   }
 
   #toggle(details: HTMLDetailsElement, shouldOpen: boolean, isProgrammatic = false): void {
@@ -226,11 +218,11 @@ export class Disclosure {
 
     if (name && shouldOpen) {
       details.removeAttribute('name');
-      const opened = this.#detailsElements.find(
+      const open = this.#detailsElements.find(
         (v) =>
           v.hasAttribute('data-disclosure-open') && v.getAttribute('data-disclosure-name') === name,
       );
-      opened && this.#toggle(opened, false, true);
+      open && this.#toggle(open, false, true);
     }
 
     const binding = this.#bindings.get(details);
@@ -240,50 +232,22 @@ export class Disclosure {
     }
 
     const { content } = binding;
-    const startSize = details.open ? content.offsetHeight : 0;
-    binding.animation?.cancel();
+    const startSize = content.getBoundingClientRect().height;
 
-    if (shouldOpen) {
+    if (!details.open) {
       details.open = true;
     }
 
-    const endSize = shouldOpen ? content.scrollHeight : 0;
-    binding.animation?.cancel();
     details.toggleAttribute('data-disclosure-open', shouldOpen);
-    content.style.setProperty('overflow', 'clip');
-    const { duration, easing } = this.#settings.animation;
-    const animation = content.animate(
-      { blockSize: [`${startSize}px`, `${endSize}px`] },
-      { duration, easing },
-    );
-    binding.animation = animation;
-    const controller = new AbortController();
-
-    function cleanup(): void {
-      controller.abort();
-
-      if (binding?.animation === animation) {
-        binding.animation = null;
-      }
-    }
-
-    const { signal } = controller;
-    animation.addEventListener('cancel', cleanup, { once: true, signal });
-
-    animation.addEventListener(
-      'finish',
-      () => {
-        if (binding?.animation === animation) {
-          this.#onContentAnimationFinish(content);
-          cleanup();
-        }
-      },
-      { once: true, signal },
-    );
+    const endSize = shouldOpen ? content.scrollHeight : 0;
+    content.style.setProperty('--disclosure-content-height', `${startSize}px`);
+    void content.offsetHeight;
+    content.style.setProperty('--disclosure-content-height', `${endSize}px`);
+    onAnimationsFinish(content, this.#onContentAnimationsFinish.bind(this));
   }
 
   #createBinding(details: HTMLDetailsElement, summary: HTMLElement, content: HTMLElement): Binding {
-    return { animation: null, content, details, summary };
+    return { content, details, summary };
   }
 
   #isFocusable(element: HTMLElement): boolean {
@@ -293,23 +257,6 @@ export class Disclosure {
   #isValidDetails(details: HTMLDetailsElement): boolean {
     return details instanceof HTMLDetailsElement && this.#bindings.has(details);
   }
-
-  async #waitAnimationsFinish(): Promise<void> {
-    const promises: Promise<void>[] = [];
-
-    for (const content of this.#contentElements) {
-      const animation = this.#bindings.get(content)?.animation;
-      animation && promises.push(waitAnimationFinish(animation));
-    }
-
-    await Promise.allSettled(promises);
-  }
-}
-
-function waitAnimationFinish(animation: Animation): Promise<void> {
-  return ['finished', 'idle'].includes(animation.playState)
-    ? Promise.resolve()
-    : new Promise((v) => animation.addEventListener('finish', () => v(), { once: true }));
 }
 
 export type { Options as DisclosureOptions };
