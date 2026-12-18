@@ -192,11 +192,7 @@ export class Disclosure {
 
     const name = details.getAttribute('data-disclosure-name');
     name && details.setAttribute('name', name);
-
-    if (!details.hasAttribute('data-disclosure-open')) {
-      details.open = false;
-    }
-
+    details.open = details.hasAttribute('data-disclosure-open');
     content.style.setProperty('--disclosure-content-height', `${details.open ? 'auto' : '0px'}`);
   }
 
@@ -225,6 +221,7 @@ export class Disclosure {
       open && this.#toggle(open, false, true);
     }
 
+    details.toggleAttribute('data-disclosure-open', shouldOpen);
     const binding = this.#bindings.get(details);
 
     if (!binding) {
@@ -232,9 +229,9 @@ export class Disclosure {
     }
 
     const { content } = binding;
-    const startSize = content.getBoundingClientRect().height;
+    const startSize = shouldOpen ? 0 : content.scrollHeight;
 
-    if (!details.open) {
+    if (shouldOpen) {
       details.open = true;
     }
 
