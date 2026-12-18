@@ -192,8 +192,9 @@ export class Disclosure {
 
     const name = details.getAttribute('data-disclosure-name');
     name && details.setAttribute('name', name);
-    details.open = details.hasAttribute('data-disclosure-open');
-    content.style.setProperty('--disclosure-content-height', `${details.open ? 'auto' : '0px'}`);
+    const isOpen = details.hasAttribute('data-disclosure-open');
+    details.open = isOpen;
+    content.style.setProperty('--disclosure-content-height', `${isOpen ? 'auto' : '0px'}`);
   }
 
   #toggle(details: HTMLDetailsElement, shouldOpen: boolean, isProgrammatic = false): void {
@@ -235,7 +236,6 @@ export class Disclosure {
       details.open = true;
     }
 
-    details.toggleAttribute('data-disclosure-open', shouldOpen);
     const endSize = shouldOpen ? content.scrollHeight : 0;
     content.style.setProperty('--disclosure-content-height', `${startSize}px`);
     void content.offsetHeight;
