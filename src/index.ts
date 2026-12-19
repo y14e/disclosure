@@ -230,16 +230,16 @@ export class Disclosure {
     }
 
     const { content } = binding;
-    const startSize = shouldOpen ? 0 : content.scrollHeight;
+    const startHeight = shouldOpen ? 0 : content.scrollHeight;
 
     if (shouldOpen) {
       details.open = true;
     }
 
-    const endSize = shouldOpen ? content.scrollHeight : 0;
-    content.style.setProperty('--disclosure-content-height', `${startSize}px`);
+    const endHeight = shouldOpen ? content.scrollHeight : 0;
+    content.style.setProperty('--disclosure-content-height', `${startHeight}px`);
     void content.offsetHeight;
-    content.style.setProperty('--disclosure-content-height', `${endSize}px`);
+    content.style.setProperty('--disclosure-content-height', `${endHeight}px`);
     onAnimationsFinish(content, this.#onContentAnimationsFinish.bind(this));
   }
 
