@@ -1,4 +1,4 @@
-import { onAnimationsFinish } from '@y14e/animation';
+import { onAnimationsEnd } from '@y14e/animation';
 import { restoreAttributes, saveAttributes } from '@y14e/attribute-utils';
 import { createRovingTabIndex } from '@y14e/roving-tabindex';
 import { defaults } from './defaults';
@@ -103,7 +103,7 @@ export class Disclosure {
     this.#cleanupRovingTabIndex = null;
 
     for (const content of this.#contentElements) {
-      this.#onContentAnimationsFinish(content);
+      this.#onContentAnimationsEnd(content);
     }
 
     for (const details of this.#detailsElements) {
@@ -184,7 +184,7 @@ export class Disclosure {
     details && this.#toggle(details, !details.hasAttribute('data-disclosure-open'));
   };
 
-  #onContentAnimationsFinish(content: HTMLElement): void {
+  #onContentAnimationsEnd(content: HTMLElement): void {
     const details = this.#bindings.get(content)?.details;
 
     if (!details) {
@@ -216,14 +216,19 @@ export class Disclosure {
 
     if (name && shouldOpen) {
       details.removeAttribute('name');
-      const open = this.#detailsElements.find(
+      const current = this.#detailsElements.find(
         (v) =>
-          v.hasAttribute('data-disclosure-open') && v.getAttribute('data-disclosure-name') === name,
+          v.getAttribute('data-disclosure-name') === name && v.hasAttribute('data-disclosure-open'),
       );
-      open && this.#toggle(open, false, true);
+      current && this.#toggle(current, false, true);
     }
 
     details.toggleAttribute('data-disclosure-open', shouldOpen);
+
+    if (shouldOpen) {
+      details.open = true;
+    }
+
     const binding = this.#bindings.get(details);
 
     if (!binding) {
@@ -231,17 +236,12 @@ export class Disclosure {
     }
 
     const { content } = binding;
-    const startHeight = shouldOpen ? 0 : content.scrollHeight;
-
-    if (shouldOpen) {
-      details.open = true;
-    }
-
-    const endHeight = shouldOpen ? content.scrollHeight : 0;
-    content.style.setProperty('--disclosure-content-height', `${startHeight}px`);
-    void content.offsetHeight;
-    content.style.setProperty('--disclosure-content-height', `${endHeight}px`);
-    onAnimationsFinish(content, this.#onContentAnimationsFinish.bind(this));
+    const { style } = content;
+    const height = content.scrollHeight;
+    style.setProperty('--disclosure-content-height', `${shouldOpen ? 0 : height}px`);
+    void content.offsetHeight; // Force reflow
+    style.setProperty('--disclosure-content-height', `${shouldOpen ? height : 0}px`);
+    onAnimationsEnd(content, this.#onContentAnimationsEnd.bind(this));
   }
 
   #isValidDetails(details: HTMLDetailsElement): boolean {
