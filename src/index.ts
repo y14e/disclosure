@@ -1,6 +1,6 @@
+import { onAnimationsFinish } from '@y14e/animation';
 import { restoreAttributes, saveAttributes } from '@y14e/attribute-utils';
 import { createRovingTabIndex } from '@y14e/roving-tabindex';
-import { onAnimationsFinish } from './animation';
 import { defaults } from './defaults';
 import { resolveOptions } from './options';
 import type { Binding, DisclosureOptions as Options } from './types';
