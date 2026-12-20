@@ -112,13 +112,14 @@ export class Disclosure {
       }
     }
 
+    restoreAttributes(this.#summaryElements);
+
     for (const content of this.#contentElements) {
       content.style.removeProperty('--disclosure-content-height');
       content.getAttribute('style') || content.removeAttribute('style');
     }
 
     this.#detailsElements.length = 0;
-    restoreAttributes(this.#summaryElements);
     this.#summaryElements.length = 0;
     this.#contentElements.length = 0;
     this.#element.removeAttribute('data-disclosure-initialized');
