@@ -115,8 +115,9 @@ export class Disclosure {
     restoreAttributes(this.#summaryElements);
 
     for (const content of this.#contentElements) {
-      content.style.removeProperty('--disclosure-content-height');
-      content.getAttribute('style') || content.removeAttribute('style');
+      const { style } = content;
+      style.removeProperty('--disclosure-content-height');
+      style.cssText || content.removeAttribute('style');
     }
 
     this.#detailsElements.length = 0;
@@ -160,7 +161,10 @@ export class Disclosure {
         return;
       }
 
-      summary.tabIndex < 0 && summary.setAttribute('aria-disabled', 'true');
+      if (summary.tabIndex < 0) {
+        summary.ariaDisabled = 'true';
+      }
+
       summary.addEventListener('click', this.#onSummaryClick, { signal });
     });
 
@@ -193,7 +197,11 @@ export class Disclosure {
     }
 
     const name = details.getAttribute('data-disclosure-name');
-    name && details.setAttribute('name', name);
+
+    if (name) {
+      details.name = name;
+    }
+
     const isOpen = details.hasAttribute('data-disclosure-open');
     details.open = isOpen;
     content.style.setProperty('--disclosure-content-height', `${isOpen ? 'auto' : '0px'}`);
