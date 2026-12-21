@@ -115,8 +115,9 @@ export class Disclosure {
     restoreAttributes(this.#summaryElements);
 
     for (const content of this.#contentElements) {
-      content.style.removeProperty('--disclosure-content-height');
-      content.getAttribute('style') || content.removeAttribute('style');
+      const { style } = content;
+      style.removeProperty('--disclosure-content-height');
+      style.cssText || content.removeAttribute('style');
     }
 
     this.#detailsElements.length = 0;
@@ -144,7 +145,8 @@ export class Disclosure {
     const { signal } = this.#controller;
 
     this.#detailsElements.forEach((details, i) => {
-      details.name && details.setAttribute('data-disclosure-name', details.name);
+      const name = details.getAttribute('name');
+      name && details.setAttribute('data-disclosure-name', name);
 
       function onMutate(): void {
         details.toggleAttribute('data-disclosure-open', details.open);
