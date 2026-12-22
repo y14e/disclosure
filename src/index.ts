@@ -108,7 +108,7 @@ export class Disclosure {
 
     for (const details of this.#detailsElements) {
       for (const name of ['name', 'open'] as const) {
-        details.removeAttribute(`data-disclosure-${name}`);
+        details.removeAttribute(`data-${name}`);
       }
     }
 
@@ -146,10 +146,10 @@ export class Disclosure {
 
     this.#detailsElements.forEach((details, i) => {
       const name = details.getAttribute('name');
-      name && details.setAttribute('data-disclosure-name', name);
+      name && details.setAttribute('data-name', name);
 
       function onMutate(): void {
-        details.toggleAttribute('data-disclosure-open', details.open);
+        details.toggleAttribute('data-open', details.open);
       }
 
       const observer = new MutationObserver(onMutate);
@@ -184,7 +184,7 @@ export class Disclosure {
     }
 
     const details = this.#bindings.get(summary)?.details;
-    details && this.#toggle(details, !details.hasAttribute('data-disclosure-open'));
+    details && this.#toggle(details, !details.hasAttribute('data-open'));
   };
 
   #onContentAnimationsEnd(content: HTMLElement): void {
@@ -194,15 +194,15 @@ export class Disclosure {
       return;
     }
 
-    const name = details.getAttribute('data-disclosure-name');
+    const name = details.getAttribute('data-name');
     name && details.setAttribute('name', name);
-    const isOpen = details.hasAttribute('data-disclosure-open');
+    const isOpen = details.hasAttribute('data-open');
     details.open = isOpen;
     content.style.setProperty('--disclosure-content-height', `${isOpen ? 'auto' : '0px'}`);
   }
 
   #toggle(details: HTMLDetailsElement, shouldOpen: boolean, isProgrammatic = false): void {
-    if (details.hasAttribute('data-disclosure-open') === shouldOpen) {
+    if (details.hasAttribute('data-open') === shouldOpen) {
       return;
     }
 
@@ -210,23 +210,22 @@ export class Disclosure {
       !shouldOpen &&
       !isProgrammatic &&
       !this.#settings.collapsible &&
-      this.#detailsElements.filter((v) => v.hasAttribute('data-disclosure-open')).length <= 1
+      this.#detailsElements.filter((v) => v.hasAttribute('data-open')).length <= 1
     ) {
       return;
     }
 
-    const name = details.getAttribute('data-disclosure-name');
+    const name = details.getAttribute('data-name');
 
     if (name && shouldOpen) {
       details.removeAttribute('name');
       const current = this.#detailsElements.find(
-        (v) =>
-          v.getAttribute('data-disclosure-name') === name && v.hasAttribute('data-disclosure-open'),
+        (v) => v.getAttribute('data-name') === name && v.hasAttribute('data-open'),
       );
       current && this.#toggle(current, false, true);
     }
 
-    details.toggleAttribute('data-disclosure-open', shouldOpen);
+    details.toggleAttribute('data-open', shouldOpen);
 
     if (shouldOpen) {
       details.open = true;
