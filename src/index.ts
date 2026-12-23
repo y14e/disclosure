@@ -116,7 +116,11 @@ export class Disclosure {
 
     for (const content of this.#contentElements) {
       const { style } = content;
-      style.removeProperty('--disclosure-content-height');
+
+      for (const prop of ['width', 'height'] as const) {
+        style.removeProperty(`--disclosure-content-${prop}`);
+      }
+
       style.cssText || content.removeAttribute('style');
     }
 
@@ -198,7 +202,11 @@ export class Disclosure {
     name && details.setAttribute('name', name);
     const isOpen = details.hasAttribute('data-open');
     details.open = isOpen;
-    content.style.setProperty('--disclosure-content-height', `${isOpen ? 'auto' : '0px'}`);
+    const value = isOpen ? 'auto' : '0px';
+
+    for (const prop of ['width', 'height'] as const) {
+      content.style.setProperty(`--disclosure-content-${prop}`, value);
+    }
   }
 
   #toggle(details: HTMLDetailsElement, shouldOpen: boolean, isProgrammatic = false): void {
@@ -231,6 +239,7 @@ export class Disclosure {
       details.open = true;
     }
 
+    const props = ['width', 'height'] as const;
     const binding = this.#bindings.get(details);
 
     if (!binding) {
@@ -239,10 +248,19 @@ export class Disclosure {
 
     const { content } = binding;
     const { style } = content;
-    const height = content.scrollHeight;
-    style.setProperty('--disclosure-content-height', `${shouldOpen ? 0 : height}px`);
+    const prefix = '--disclosure-content-';
+    const sizes = { height: content.scrollHeight, width: content.scrollWidth };
+
+    for (const prop of props) {
+      style.setProperty(`${prefix}${prop}`, `${shouldOpen ? 0 : sizes[prop]}px`);
+    }
+
     void content.offsetHeight; // Force reflow
-    style.setProperty('--disclosure-content-height', `${shouldOpen ? height : 0}px`);
+
+    for (const prop of props) {
+      style.setProperty(`${prefix}${prop}`, `${shouldOpen ? sizes[prop] : 0}px`);
+    }
+
     onAnimationsEnd(content, this.#onContentAnimationsEnd.bind(this));
   }
 
