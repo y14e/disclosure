@@ -1,6 +1,5 @@
 import { onAnimationsEnd } from '@y14e/animation';
 import { restoreAttributes, saveAttributes } from '@y14e/attribute-utils';
-import { createRovingTabIndex } from '@y14e/roving-tabindex';
 import { defaults } from './defaults';
 import { resolveOptions } from './options';
 import type { Binding, DisclosureOptions as Options } from './types';
@@ -16,7 +15,6 @@ export class Disclosure {
   #bindings = new WeakMap<HTMLElement, Binding>();
   #controller: AbortController | null = null;
   #observers: MutationObserver[] = [];
-  #cleanupRovingTabIndex: (() => void) | null = null;
   #isDestroyed = false;
 
   constructor(element: HTMLElement, options: Partial<Options> = {}) {
@@ -99,8 +97,6 @@ export class Disclosure {
     this.#controller?.abort();
     this.#controller = null;
     this.#observers.map((v) => v.disconnect()).length = 0;
-    this.#cleanupRovingTabIndex?.();
-    this.#cleanupRovingTabIndex = null;
 
     for (const content of this.#contentElements) {
       this.#onContentAnimationsEnd(content);
@@ -170,12 +166,6 @@ export class Disclosure {
       summary.addEventListener('click', this.#onSummaryClick, { signal });
     });
 
-    this.#cleanupRovingTabIndex = createRovingTabIndex(this.#element, {
-      direction: 'vertical',
-      navigationOnly: true,
-      selector: 'summary:not(:scope summary + * *)',
-      wrap: true,
-    });
     this.#element.setAttribute('data-disclosure-initialized', '');
   }
 
