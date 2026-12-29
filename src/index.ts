@@ -87,7 +87,8 @@ export class Disclosure {
     this.#isDestroyed = true;
     this.#controller?.abort();
     this.#controller = null;
-    this.#observers.map((v) => v.disconnect()).length = 0;
+    this.#observers.map((v) => v.disconnect());
+    this.#observers.length = 0;
 
     for (const content of this.#contentElements) {
       this.#onContentAnimationsEnd(content);
