@@ -76,15 +76,6 @@ export class Disclosure {
   }
 
   close(details: HTMLDetailsElement): void {
-    if (this.#isDestroyed) {
-      return;
-    }
-
-    if (!this.#isValidDetails(details)) {
-      console.warn('Invalid <details> element');
-      return;
-    }
-
     this.#toggle(details, false);
   }
 
@@ -127,15 +118,6 @@ export class Disclosure {
   }
 
   open(details: HTMLDetailsElement): void {
-    if (this.#isDestroyed) {
-      return;
-    }
-
-    if (!this.#isValidDetails(details)) {
-      console.warn('Invalid <details> element');
-      return;
-    }
-
     this.#toggle(details, true);
   }
 
@@ -177,12 +159,12 @@ export class Disclosure {
       return;
     }
 
-    const details = this.#bindings.get(summary)?.details;
+    const { details } = this.#bindings.get(summary) ?? {};
     details && this.#toggle(details, !details.hasAttribute('data-open'));
   };
 
   #onContentAnimationsEnd(content: HTMLElement): void {
-    const details = this.#bindings.get(content)?.details;
+    const { details } = this.#bindings.get(content) ?? {};
 
     if (!details) {
       return;
@@ -200,6 +182,15 @@ export class Disclosure {
   }
 
   #toggle(details: HTMLDetailsElement, shouldOpen: boolean, isProgrammatic = false): void {
+    if (this.#isDestroyed) {
+      return;
+    }
+
+    if (!(details instanceof HTMLDetailsElement) || !this.#bindings.has(details)) {
+      console.warn('Invalid <details> element');
+      return;
+    }
+
     if (details.hasAttribute('data-open') === shouldOpen) {
       return;
     }
@@ -230,13 +221,12 @@ export class Disclosure {
     }
 
     const props = ['width', 'height'] as const;
-    const binding = this.#bindings.get(details);
+    const { content } = this.#bindings.get(details) ?? {};
 
-    if (!binding) {
+    if (!content) {
       return;
     }
 
-    const { content } = binding;
     const { style } = content;
     const prefix = '--disclosure-content-';
     const sizes = { height: content.scrollHeight, width: content.scrollWidth };
@@ -252,10 +242,6 @@ export class Disclosure {
     }
 
     onAnimationsEnd(content, this.#onContentAnimationsEnd.bind(this));
-  }
-
-  #isValidDetails(details: HTMLDetailsElement): boolean {
-    return details instanceof HTMLDetailsElement && this.#bindings.has(details);
   }
 }
 
