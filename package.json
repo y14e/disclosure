@@ -1,6 +1,6 @@
 {
   "name": "@y14e/disclosure",
-  "version": "5.0.2",
+  "version": "5.1.0",
   "description": "WAI-ARIA compliant disclosure pattern implementation in TypeScript",
   "keywords": [
     "a11y",
@@ -43,13 +43,13 @@
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
-    "@y14e/animation": "^2.0.0",
+    "@y14e/animation": "^2.1.0",
     "@y14e/attribute-utils": "^2.0.22"
   },
   "devDependencies": {
     "bun-types": "latest",
     "tsup": "^8.0.0",
-    "typescript": "^5.6.0"
+    "typescript": "^6.0.3"
   },
   "engines": {
     "node": ">=18"

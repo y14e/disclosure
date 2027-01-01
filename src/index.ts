@@ -11,7 +11,7 @@ export class Disclosure {
   #settings!: Options;
   #detailsElements!: HTMLDetailsElement[];
   #summaryElements!: HTMLElement[];
-  #contentElements!: HTMLElement[];
+  #panelElements!: HTMLElement[];
   #bindings = new WeakMap<HTMLElement, Binding>();
   #controller: AbortController | null = null;
   #observers: MutationObserver[] = [];
@@ -48,26 +48,26 @@ export class Disclosure {
       return;
     }
 
-    this.#contentElements = [
+    this.#panelElements = [
       ...this.#element.querySelectorAll<HTMLElement>(`summary${NOT_NESTED} + *`),
     ];
 
-    if (!this.#contentElements.length) {
-      console.warn('Missing content elements');
+    if (!this.#panelElements.length) {
+      console.warn('Missing panel elements');
       return;
     }
 
     this.#detailsElements.forEach((details, i) => {
       const summary = this.#summaryElements[i];
-      const content = this.#contentElements[i];
+      const panel = this.#panelElements[i];
 
-      if (!summary || !content) {
+      if (!summary || !panel) {
         return;
       }
 
-      const binding = { content, details, summary };
+      const binding = { details, name: details.name, panel, summary };
 
-      for (const element of [details, summary, content]) {
+      for (const element of [details, summary, panel]) {
         this.#bindings.set(element, binding);
       }
     });
@@ -87,34 +87,26 @@ export class Disclosure {
     this.#isDestroyed = true;
     this.#controller?.abort();
     this.#controller = null;
-    this.#observers.map((v) => v.disconnect());
+    this.#observers.forEach((v) => v.disconnect());
     this.#observers.length = 0;
 
-    for (const content of this.#contentElements) {
-      this.#onContentAnimationsEnd(content);
-    }
-
     for (const details of this.#detailsElements) {
-      for (const name of ['name', 'open'] as const) {
-        details.removeAttribute(`data-${name}`);
-      }
+      details.removeAttribute('data-closed');
+      details.removeAttribute(`data-open`);
     }
 
     restoreAttributes(this.#summaryElements);
 
-    for (const content of this.#contentElements) {
-      const { style } = content;
-
-      for (const prop of ['width', 'height'] as const) {
-        style.removeProperty(`--disclosure-content-${prop}`);
-      }
-
-      style.cssText || content.removeAttribute('style');
+    for (const panel of this.#panelElements) {
+      const { style } = panel;
+      style.removeProperty('--disclosure-panel-height');
+      style.removeProperty('--disclosure-panel-width');
+      style.cssText || panel.removeAttribute('style');
     }
 
     this.#detailsElements.length = 0;
     this.#summaryElements.length = 0;
-    this.#contentElements.length = 0;
+    this.#panelElements.length = 0;
     this.#element.removeAttribute('data-disclosure-initialized');
   }
 
@@ -128,12 +120,11 @@ export class Disclosure {
     const { signal } = this.#controller;
 
     this.#detailsElements.forEach((details, i) => {
-      const name = details.getAttribute('name');
-      name && details.setAttribute('data-name', name);
-
-      function onMutate(): void {
-        details.toggleAttribute('data-open', details.open);
-      }
+      const onMutate = () => {
+        const isOpen = details.open;
+        details.toggleAttribute('data-closed', !isOpen);
+        details.toggleAttribute('data-open', isOpen);
+      };
 
       const observer = new MutationObserver(onMutate);
       observer.observe(details, { attributeFilter: ['open'] });
@@ -164,22 +155,24 @@ export class Disclosure {
     details && this.#toggle(details, !details.hasAttribute('data-open'));
   };
 
-  #onContentAnimationsEnd(content: HTMLElement): void {
-    const { details } = this.#bindings.get(content) ?? {};
+  #onPanelAnimationsEnd(panel: HTMLElement): void {
+    const { details } = this.#bindings.get(panel) ?? {};
 
     if (!details) {
       return;
     }
 
-    const name = details.getAttribute('data-name');
+    const name = this.#bindings.get(details)?.name;
     name && details.setAttribute('name', name);
     const isOpen = details.hasAttribute('data-open');
-    details.open = isOpen;
-    const value = isOpen ? 'auto' : '0px';
 
-    for (const prop of ['width', 'height'] as const) {
-      content.style.setProperty(`--disclosure-content-${prop}`, value);
+    if (!isOpen) {
+      panel.removeAttribute('data-ending-style');
+      details.open = false;
     }
+
+    panel.style.setProperty('--disclosure-panel-height', 'auto');
+    panel.style.setProperty('--disclosure-panel-width', 'auto');
   }
 
   #toggle(details: HTMLDetailsElement, shouldOpen: boolean, isProgrammatic = false): void {
@@ -205,44 +198,49 @@ export class Disclosure {
       return;
     }
 
-    const name = details.getAttribute('data-name');
+    const name = this.#bindings.get(details)?.name;
 
     if (name && shouldOpen) {
       details.removeAttribute('name');
       const current = this.#detailsElements.find(
-        (v) => v.getAttribute('data-name') === name && v.hasAttribute('data-open'),
+        (v) => this.#bindings.get(v)?.name === name && v.hasAttribute('data-open'),
       );
       current && this.#toggle(current, false, true);
     }
 
-    details.toggleAttribute('data-open', shouldOpen);
+    const { panel } = this.#bindings.get(details) ?? {};
 
-    if (shouldOpen) {
-      details.open = true;
-    }
-
-    const props = ['width', 'height'] as const;
-    const { content } = this.#bindings.get(details) ?? {};
-
-    if (!content) {
+    if (!panel) {
       return;
     }
 
-    const { style } = content;
-    const prefix = '--disclosure-content-';
-    const sizes = { height: content.scrollHeight, width: content.scrollWidth };
+    details.toggleAttribute('data-closed', !shouldOpen);
+    details.toggleAttribute('data-open', shouldOpen);
+    panel.toggleAttribute('data-ending-style', !shouldOpen);
 
-    for (const prop of props) {
-      style.setProperty(`${prefix}${prop}`, `${shouldOpen ? 0 : sizes[prop]}px`);
+    const setSize = (isOpen: boolean) => {
+      panel.style.setProperty('--disclosure-panel-height', `${isOpen ? panel.scrollHeight : 0}px`);
+      panel.style.setProperty('--disclosure-panel-width', `${isOpen ? panel.scrollWidth : 0}px`);
+    };
+
+    if (shouldOpen) {
+      details.open = true;
+      panel.setAttribute('data-starting-style', '');
+      const { style } = panel;
+      const property = style.transitionProperty;
+      const priority = style.getPropertyPriority('transition-property');
+      style.setProperty('transition-property', 'none', 'important');
+      setSize(false);
+      void panel.offsetHeight; // Force reflow
+      style.setProperty('transition-property', property, priority);
+      panel.removeAttribute('data-starting-style');
+    } else {
+      setSize(true);
+      void panel.offsetHeight; // Force reflow
     }
 
-    void content.offsetHeight; // Force reflow
-
-    for (const prop of props) {
-      style.setProperty(`${prefix}${prop}`, `${shouldOpen ? sizes[prop] : 0}px`);
-    }
-
-    onAnimationsEnd(content, this.#onContentAnimationsEnd.bind(this));
+    setSize(shouldOpen);
+    onAnimationsEnd(panel, this.#onPanelAnimationsEnd.bind(this), this.#controller?.signal);
   }
 }
 

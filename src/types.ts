@@ -3,7 +3,8 @@ export interface DisclosureOptions {
 }
 
 export type Binding = {
-  content: HTMLElement;
   details: HTMLDetailsElement;
+  name: string | null;
+  panel: HTMLElement;
   summary: HTMLElement;
 };

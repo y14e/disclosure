@@ -4,7 +4,7 @@ export function resolveOptions(defaults: Options, source: Partial<Options>): Opt
   const merged = { ...defaults, ...source };
 
   if (typeof merged.collapsible !== 'boolean') {
-    const collapsible = defaults.collapsible;
+    const { collapsible } = defaults;
     console.warn(`Invalid collapsible option. Fallback: ${collapsible}.`);
     merged.collapsible = collapsible;
   }
