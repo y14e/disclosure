@@ -121,6 +121,10 @@ export class Disclosure {
 
     this.#detailsElements.forEach((details, i) => {
       const onMutate = () => {
+        if (details.open && this.#bindings.get(details)?.panel.hasAttribute('data-ending-style')) {
+          return;
+        }
+
         const isOpen = details.open;
         details.toggleAttribute('data-closed', !isOpen);
         details.toggleAttribute('data-open', isOpen);
@@ -162,13 +166,13 @@ export class Disclosure {
       return;
     }
 
-    const name = this.#bindings.get(details)?.name;
-    name && details.setAttribute('name', name);
-    const isOpen = details.hasAttribute('data-open');
-
-    if (!isOpen) {
+    if (!details.hasAttribute('data-open')) {
       panel.removeAttribute('data-ending-style');
       details.open = false;
+      const name = this.#bindings.get(details)?.name;
+      if (name) {
+        details.name = name;
+      }
     }
 
     panel.style.setProperty('--disclosure-panel-height', 'auto');
@@ -201,11 +205,16 @@ export class Disclosure {
     const name = this.#bindings.get(details)?.name;
 
     if (name && shouldOpen) {
-      details.removeAttribute('name');
       const current = this.#detailsElements.find(
         (v) => this.#bindings.get(v)?.name === name && v.hasAttribute('data-open'),
       );
       current && this.#toggle(current, false, true);
+
+      if (details.name !== name) {
+        details.name = name;
+      }
+    } else if (name) {
+      details.removeAttribute('name');
     }
 
     const { panel } = this.#bindings.get(details) ?? {};
