@@ -225,6 +225,7 @@ export class Disclosure {
 
     details.toggleAttribute('data-closed', !shouldOpen);
     details.toggleAttribute('data-open', shouldOpen);
+    const isClosing = panel.hasAttribute('data-ending-style');
     panel.toggleAttribute('data-ending-style', !shouldOpen);
 
     const setSize = (isOpen: boolean) => {
@@ -232,7 +233,7 @@ export class Disclosure {
       panel.style.setProperty('--disclosure-panel-width', `${isOpen ? panel.scrollWidth : 0}px`);
     };
 
-    if (shouldOpen) {
+    if (shouldOpen && !isClosing) {
       details.open = true;
       panel.setAttribute('data-starting-style', '');
       const { style } = panel;
@@ -243,7 +244,7 @@ export class Disclosure {
       void panel.offsetHeight; // Force reflow
       style.setProperty('transition-property', property, priority);
       panel.removeAttribute('data-starting-style');
-    } else {
+    } else if (!shouldOpen) {
       setSize(true);
       void panel.offsetHeight; // Force reflow
     }
